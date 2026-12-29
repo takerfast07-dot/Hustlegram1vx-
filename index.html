@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HustleGram-X</title>
+  <style id="hg-rainbow-blue-2026">
+    :root {
+      --bg: #060d1f;
+      --panel: #0c1733;
+      --panel-2: #12234d;
+      --panel-3: #1a3169;
+      --mine: #2563eb;
+      --wa-mine: #0284c7;
+      --wa-in: #102247;
+      --wa-bg: #061026;
+      --line: rgba(125, 211, 252, .22);
+      --fg: #f0f9ff;
+      --muted: #93c5fd;
+      --ok: #38bdf8;
+      --err: #fb7185;
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+    }
+    .hg {
+      background: linear-gradient(135deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de);
+      color: #fff;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 800; letter-spacing: .3px; }
+    .nav { display: flex; gap: 8px; }
+    .nav button, .pill, .btn {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--fg);
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .nav button.active, .auth-tabs button.active, .pill.primary, .btn {
+      background: linear-gradient(90deg, #0284c7, #2563eb, #38bdf8);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+    }
+    .container { max-width: 980px; margin: 18px auto; padding: 0 14px; }
+    .wa-wrap {
+      background: var(--wa-bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wa-bubble {
+      max-width: 75%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--wa-in);
+      border: 1px solid var(--line);
+    }
+    .wa-bubble.mine {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #0284c7, #1d4ed8);
+      color: #fff;
+      border: none;
+    }
+    .wa-bubble.mine.is-read .wa-meta .hg-receipt {
+      color: #22d3ee;
+      font-weight: 800;
+    }
+    .wa-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      opacity: .9;
+      margin-top: 6px;
+    }
+    .hg-voice-player {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">HustleGram-X</div>
+    <nav class="nav">
+      <button class="active" type="button">Feed</button>
+      <button type="button">DMs</button>
+      <button type="button">Calls</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="dmFeed" class="wa-wrap" aria-label="Direct Messages"></section>
+  </main>
+
+  <script>
+    // WebRTC + TURN ICE configuration placeholder
+    window.HG_RTC_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" }
+        // Add TURN server credentials here when deploying to production
+      ]
+    };
+
+    // Real-time DM receipt + WhatsApp voice bubble enhancer (index.html)
+    (() => {
+      const norm = h => {
+        const s = String(h || "").trim().toLowerCase();
+        return s ? (s.startsWith("@") ? s : "@" + s) : "";
+      };
+
+      function emitReadForPeer(peer) {
+        const st = window.state;
+        const me = norm(st?.session?.handle);
+        const them = norm(peer);
+        if (!me || !them || !st?.dms?.[them]) return;
+        let changed = false;
+        for (const m of st.dms[them]) {
+          if (norm(m.from) !== me && !m.seen) {
+            m.seen = true;
+            changed = true;
+          }
+        }
+        if (changed) window.persistAll?.();
+        try {
+          window.HGFastBus?.send({
+            type: "broadcast",
+            event: "dm_read",
+            payload: { reader: me, recipient: them, at: Date.now() }
+          });
+        } catch (_) {}
+      }
+
+      const origOpenDm = window.openDmChat;
+      if (typeof origOpenDm === "function" && !origOpenDm.__hgRainbowRead) {
+        window.openDmChat = function(h) {
+          const res = origOpenDm.apply(this, arguments);
+          emitReadForPeer(h);
+          window.renderDmFeed?.();
+          return res;
+        };
+        window.openDmChat.__hgRainbowRead = true;
+      }
+
+      const origRenderDm = window.renderDmFeed;
+      if (typeof origRenderDm === "function' && !origRenderDm.__hgRainbowReceipts) {
+        window.renderDmFeed = function() {
+          const res = origRenderDm.apply(this, arguments);
+          const st = window.state;
+          const me = norm(st?.session?.handle);
+          const peer = norm(st?.activeDmPeer);
+          const list = st?.dms?.[peer] || [];
+          document.querySelectorAll("#dmFeed .wa-bubble").forEach(el => {
+            const id = el.getAttribute("data-dm-id");
+            const m = list.find(x => String(x.id) === String(id));
+            if (!m) return;
+            if (m.audioUrl) {
+              el.querySelectorAll("div").forEach(d => {
+                if (!d.classList.contains("wa-meta") && d.textContent?.trim() === "Voice note") d.remove();
+              });
+            }
+            const mine = norm(m.from) === me;
+            el.classList.toggle("is-read", !!(mine && m.seen));
+            const receipt = el.querySelector(".wa-msg-actions span");
+            if (mine && receipt) {
+              receipt.className = "hg-receipt";
+              receipt.textContent = m.seen ? "✓✓ Read" : (m._synced ? "✓✓ Delivered" : "✓ Sent");
+            }
+          });
+          return res;
+        };
+        window.renderDmFeed.__hgRainbowReceipts = true;
+      }
+    })();
+  </script>
+</body>
+</html>

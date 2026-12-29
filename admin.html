@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HustleGram-X — Admin Panel</title>
+  <style>
+    :root {
+      --bg: #060d1f;
+      --panel: #0c1733;
+      --line: rgba(125, 211, 252, .22);
+      --fg: #f0f9ff;
+      --muted: #93c5fd;
+      --accent: #0284c7;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    header {
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    main { max-width: 1080px; margin: 20px auto; padding: 0 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>HustleGram-X — Admin Panel</strong>
+    <span style="color: var(--muted); font-size: 13px;">Realtime Bus &amp; Moderation</span>
+  </header>
+  <main>
+    <div class="card">
+      <h2>System Health</h2>
+      <p style="color: var(--muted);">Rainbow-blue theme active. WebRTC signaling and DM receipt sync enabled.</p>
+    </div>
+    <div class="card">
+      <h3>Active Channels</h3>
+      <table>
+        <thead>
+          <tr><th>Channel</th><th>Protocol</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>HGFastBus</td><td>Supabase Realtime Broadcast</td><td>Nominal</td></tr>
+          <tr><td>DM Receipts</td><td>dm_delivered / dm_read</td><td>Enabled</td></tr>
+          <tr><td>Calls</td><td>WebRTC (webrtc_signal)</td><td>Enabled</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
